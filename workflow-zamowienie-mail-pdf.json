@@ -1,0 +1,77 @@
+{
+  "name": "Zamówienia z maila + załącznik PDF (prototyp)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "zamowienie-mail",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "w1",
+      "name": "Webhook — forward maila",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "zamowienie-mail"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst body = $json.body || $json;\nconst tresc = (body.tresc || '') + ' ' + (body.tekst_pdf || '');\nconst katalog = [\n {indeks:'CEM-25', nazwa:'Cement portlandzki 25 kg', slowa:['cement']},\n {indeks:'KLEJ-EL', nazwa:'Klej do płytek elastyczny', slowa:['klej']},\n {indeks:'GRUNT-5L', nazwa:'Grunt głęboko penetrujący 5 l', slowa:['grunt']},\n {indeks:'TASMA-USZ', nazwa:'Taśma uszczelniająca', slowa:['taśma','tasma']},\n];\nconst pozycje=[]; const wyjatki=[];\nfor (const line of tresc.split(/\\n|;/)) {\n  const m = line.match(/(cement|klej|grunt|taśma|tasma)(?:\\s+(?:portlandzki|do płytek elastyczny|głęboko penetrujący|uszczelniająca do łazienki))?(?:\\s+\\d+\\s*(?:kg|l))?\\s*-\\s*(\\d+)/i);\n  if (!m) continue;\n  const prod = katalog.find(k=>k.slowa.includes(m[1].toLowerCase()));\n  const pewnosc = prod.indeks==='TASMA-USZ' ? 0.62 : 0.95;\n  const poz = {indeks:prod.indeks, nazwa:prod.nazwa, ilosc:Number(m[2]), pewnosc, zrodlo: body.tekst_pdf && line.includes('PDF') ? 'zalacznik_pdf' : 'tresc_maila'};\n  if (pewnosc >= 0.8) pozycje.push(poz); else wyjatki.push({...poz, powod:'pewność poniżej progu 0,8 — do weryfikacji przez handlowca'});\n}\nreturn [{json:{\n  klient:'Hurtownia BudMax', status:'dokument_roboczy_do_zatwierdzenia',\n  pozycje, wyjatki,\n  dostawa:'magazyn w Pruszkowie, do piątku 9 stycznia',\n  uwaga:'Nic nie zapisano na stałe. Handlowiec zatwierdza dokument roboczy.'\n}}];\n"
+      },
+      "id": "w2",
+      "name": "Ekstrakcja i dopasowanie indeksów",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "w3",
+      "name": "Odpowiedź — dokument roboczy",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook — forward maila": {
+      "main": [
+        [
+          {
+            "node": "Ekstrakcja i dopasowanie indeksów",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ekstrakcja i dopasowanie indeksów": {
+      "main": [
+        [
+          {
+            "node": "Odpowiedź — dokument roboczy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
