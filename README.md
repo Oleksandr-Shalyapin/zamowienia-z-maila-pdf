@@ -1,7 +1,7 @@
 # Zamówienia z maila i załącznika PDF (prototyp portfolio)
 
 Prototyp procesu i logiki zaprojektowany i testowany przez Oleksandra
-Shalyapina z pomocą sztucznej inteligencji. Dane klienta są fikcyjne.
+Shalyapina. Dane klienta są fikcyjne.
 
 ## Problem
 Handlowiec dostaje zamówienia mailem: treść wątku, załączniki PDF,
@@ -53,4 +53,4 @@ roboczy do zatwierdzenia.
 ## Umiejętności pokazane w projekcie
 n8n, webhooki i JSON, ekstrakcja danych z maila i PDF, dopasowanie
 pozycji do katalogu, próg pewności i lista wyjątków, human-in-the-loop.
-Kursy: Genius.Space „Tworzenie AI agentów" (moduły 3 i 6).
+
